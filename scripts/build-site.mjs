@@ -15,9 +15,24 @@ const site = {
   captchaSiteKey: process.env.PUBLIC_CAPTCHA_SITE_KEY || '',
   locale: 'fr_BE',
   lang: 'fr-BE',
-  phone: '+32486067927',
-  phoneDisplay: '+32 486 06 79 27',
-  whatsapp: 'https://wa.me/32486067927',
+  contactPhones: {
+    customerService: {
+      landline: {
+        international: '+3271459090',
+        display: '+32 71 45 90 90',
+      },
+      mobile: {
+        international: '+32497344128',
+        display: '+32 497 34 41 28',
+      },
+    },
+    administration: {
+      international: '+32486067927',
+      display: '+32 486 06 79 27',
+      name: 'Khalid Hilali',
+      role: 'Gérant',
+    },
+  },
   email: 'info@taxis-services.be',
   emailHref: 'mailto:info@taxis-services.be',
   address: 'Anderlues, Hainaut, Belgique',
@@ -321,6 +336,18 @@ function escapeHtml(value = '') {
     .replaceAll("'", '&#39;');
 }
 
+function telephoneLink(phone) {
+  return `tel:${phone.international}`;
+}
+
+function smsLink(phone) {
+  return `sms:${phone.international}`;
+}
+
+function whatsappLink(phone) {
+  return `https://wa.me/${phone.international.replace(/\D/g, '')}`;
+}
+
 function pageLink(file) {
   return file === 'index.html' ? site.baseUrl + '/' : absoluteUrl(file);
 }
@@ -368,12 +395,30 @@ function renderJsonLd(data) {
 }
 
 function localBusinessSchema() {
+  const { landline, mobile } = site.contactPhones.customerService;
+  const administration = site.contactPhones.administration;
+
   return {
     '@context': 'https://schema.org',
     '@type': 'TaxiService',
     name: site.legalName,
     url: site.baseUrl,
-    telephone: site.phone,
+    telephone: landline.international,
+    contactPoint: [
+      {
+        '@type': 'ContactPoint',
+        contactType: 'customer service',
+        telephone: mobile.international,
+        availableLanguage: ['fr'],
+      },
+      {
+        '@type': 'ContactPoint',
+        contactType: 'administration',
+        telephone: administration.international,
+        name: `${administration.name} — ${administration.role}`,
+        availableLanguage: ['fr'],
+      },
+    ],
     email: site.email,
     address: {
       '@type': 'PostalAddress',
@@ -417,6 +462,8 @@ function breadcrumbSchema(items) {
 }
 
 function serviceSchema(service) {
+  const { landline, mobile } = site.contactPhones.customerService;
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Service',
@@ -424,7 +471,13 @@ function serviceSchema(service) {
     provider: {
       '@type': 'LocalBusiness',
       name: site.legalName,
-      telephone: site.phone,
+      telephone: landline.international,
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'reservations',
+        telephone: mobile.international,
+        availableLanguage: ['fr'],
+      },
       areaServed: service.zones,
     },
     areaServed: service.zones,
@@ -481,6 +534,7 @@ ${renderJsonLd(schemas)}`;
 
 function renderNav(pageKey) {
   const targets = navTargets(pageKey);
+  const primaryPhone = site.contactPhones.customerService.landline;
   const items = [
     { href: 'index.html', label: 'Accueil', key: 'home' },
     { href: 'services.html', label: 'Services', key: 'services' },
@@ -508,7 +562,7 @@ function renderNav(pageKey) {
           ${navLinks}
         </ul>
         <div class="nav-cta">
-          <a href="tel:${site.phone}" class="nav-phone">${icon('phone')} ${site.phoneDisplay}</a>
+          <a href="${telephoneLink(primaryPhone)}" class="nav-phone">${icon('phone')} ${primaryPhone.display}</a>
           <a href="${targets.booking}" class="btn btn-primary nav-btn">Réserver</a>
         </div>
         <button class="hamburger" type="button" aria-expanded="false" aria-controls="mobile-menu">
@@ -522,11 +576,12 @@ function renderNav(pageKey) {
     <button class="mobile-close" type="button" aria-label="Fermer le menu">${icon('close')}</button>
     <h2 id="mobile-menu-title" class="mobile-menu-title">Navigation</h2>
     ${mobileLinks}
-    <a href="tel:${site.phone}" class="text-gold">${site.phoneDisplay}</a>
+    <a href="${telephoneLink(primaryPhone)}" class="text-gold">${primaryPhone.display}</a>
   </div>`;
 }
 
 function renderFooter() {
+  const { landline, mobile } = site.contactPhones.customerService;
   const serviceLinks = services
     .map((service) => `<li><a href="${service.file}">${service.shortName}</a></li>`)
     .join('');
@@ -545,7 +600,7 @@ function renderFooter() {
           </a>
           <p>Service de transport professionnel à Anderlues pour vos trajets locaux, transferts aéroport, déplacements business et demandes spécifiques.</p>
           <div class="footer-social">
-            <a href="${site.whatsapp}" class="social-btn" aria-label="WhatsApp" rel="noopener noreferrer">${icon('phone')}</a>
+            <a href="${whatsappLink(mobile)}" class="social-btn" aria-label="WhatsApp" rel="noopener noreferrer">${icon('phone')}</a>
             <a href="${site.emailHref}" class="social-btn" aria-label="Email">${icon('mail')}</a>
           </div>
         </div>
@@ -559,7 +614,8 @@ function renderFooter() {
         </div>
         <div class="footer-col">
           <h5>Contact</h5>
-          <div class="footer-contact-item">${icon('phone')} <a href="tel:${site.phone}">${site.phoneDisplay}</a></div>
+          <div class="footer-contact-item">${icon('phone')} <span>Fixe : <a href="${telephoneLink(landline)}">${landline.display}</a></span></div>
+          <div class="footer-contact-item">${icon('phone')} <span>Mobile : <a href="${telephoneLink(mobile)}">${mobile.display}</a></span></div>
           <div class="footer-contact-item">${icon('mail')} <a href="${site.emailHref}">${site.email}</a></div>
           <div class="footer-contact-item">${icon('pin')} <span>${site.address}</span></div>
         </div>
@@ -588,6 +644,8 @@ function renderLayout({
   includeServiceAreaMap = false,
   mainContent,
 }) {
+  const primaryPhone = site.contactPhones.customerService.landline;
+
   return `<!DOCTYPE html>
 <html lang="${site.lang}">
 <head>
@@ -606,7 +664,7 @@ ${mainContent}
   <script src="assets/js/main.js" defer></script>
   ${includeServiceAreaMap ? '<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>' : ''}
   ${includeServiceAreaMap ? '<script src="assets/js/service-area.js" defer></script>' : ''}
-  <a href="tel:${site.phone}" class="call-button" aria-label="Appeler ${site.legalName}">
+  <a href="${telephoneLink(primaryPhone)}" class="call-button" aria-label="Appeler ${site.legalName} au ${primaryPhone.display}">
     <i class="fas fa-phone" aria-hidden="true"></i>
   </a>
 </body>
@@ -736,7 +794,7 @@ function renderQuickRequestForm(selectedService = '') {
       </div>
       <div class="form-group hero-form-group">
         <label for="hero-phone">Téléphone ou email <span class="required">*</span></label>
-        <input id="hero-phone" type="text" name="contact_quick" placeholder="+32 486 06 79 27 ou votre@email.com" required>
+        <input id="hero-phone" type="text" name="contact_quick" placeholder="+32 470 12 34 56 ou votre@email.com" required>
       </div>
       ${renderCaptchaFields('hero')}
       <div class="form-message" aria-live="polite" hidden></div>
@@ -933,6 +991,8 @@ function renderZonesCards() {
 }
 
 function renderGenericCta() {
+  const primaryPhone = site.contactPhones.customerService.landline;
+
   return `<section class="section cta">
     <div class="cta-bg"></div>
     <div class="container">
@@ -942,7 +1002,7 @@ function renderGenericCta() {
         <div class="divider"></div>
         <p class="cta-sub">Une course immédiate, une navette aéroport ou une demande professionnelle: nous organisons votre trajet avec une réponse claire.</p>
         <div class="cta-actions">
-          <a href="tel:${site.phone}" class="btn btn-primary btn-lg">${icon('phone')} ${site.phoneDisplay}</a>
+          <a href="${telephoneLink(primaryPhone)}" class="btn btn-primary btn-lg">${icon('phone')} ${primaryPhone.display}</a>
           <a href="contact.html" class="btn btn-outline btn-lg" style="color:#fff; border-color:#fff;">Nous contacter</a>
         </div>
       </div>
@@ -963,6 +1023,7 @@ function renderBreadcrumb(items) {
 }
 
 function renderPageHero({ label, title, highlight, text, image, breadcrumb }) {
+  const primaryPhone = site.contactPhones.customerService.landline;
   const titleHtml = `${escapeHtml(title)}<br><span class="text-gold">${escapeHtml(highlight)}</span>`;
 
   if (image) {
@@ -978,7 +1039,7 @@ function renderPageHero({ label, title, highlight, text, image, breadcrumb }) {
             <p class="page-hero-sub">${text}</p>
             <div class="hero-actions">
               <a href="#booking" class="btn btn-primary btn-lg">Réserver ce service</a>
-              <a href="tel:${site.phone}" class="btn btn-outline btn-lg">${icon('phone')} ${site.phoneDisplay}</a>
+              <a href="${telephoneLink(primaryPhone)}" class="btn btn-outline btn-lg">${icon('phone')} ${primaryPhone.display}</a>
             </div>
             ${renderBreadcrumb(breadcrumb)}
           </div>
@@ -1005,6 +1066,8 @@ function renderPageHero({ label, title, highlight, text, image, breadcrumb }) {
 }
 
 function renderHomeHero() {
+  const { landline, mobile } = site.contactPhones.customerService;
+
   return `<section class="hero">
     <div class="hero-bg" id="heroBg"></div>
     <div class="hero-grid"></div>
@@ -1017,7 +1080,8 @@ function renderHomeHero() {
             Taxis Services vous accompagne pour les trajets du quotidien, les navettes aéroport, les déplacements business, les besoins PMR et les courses urgentes avec une communication simple et professionnelle.
           </p>
           <div class="hero-actions" data-animate="left">
-            <a href="tel:${site.phone}" class="btn btn-primary btn-lg">${icon('phone')} Appeler maintenant</a>
+            <a href="${telephoneLink(landline)}" class="btn btn-primary btn-lg">${icon('phone')} Appeler maintenant</a>
+            <a href="${whatsappLink(mobile)}" class="btn btn-outline btn-lg">WhatsApp</a>
             <a href="services.html" class="btn btn-outline btn-lg">Découvrir les services</a>
           </div>
           <div class="hero-trust" data-animate="left">
@@ -1220,21 +1284,46 @@ function renderAboutSections() {
 }
 
 function renderContactSection() {
+  const { landline, mobile } = site.contactPhones.customerService;
+  const administration = site.contactPhones.administration;
+
   return `<section class="section contact-section">
     <div class="container">
       <div class="contact-inner">
         <div class="contact-details" data-animate="left">
           <div class="label">Parler de votre trajet</div>
           <h2 class="heading-xl">Réserver, demander un devis<br><span class="text-gold">ou poser une question</span></h2>
-          <p class="contact-intro">Le contact a été simplifié pour que l’essentiel soit visible tout de suite: téléphone, email, zone d’intervention et formulaire propre.</p>
+          <p class="contact-intro">Choisissez le contact adapté à votre demande : réservations et assistance client, ou administration.</p>
           <div class="contact-info-list">
-            <div class="contact-info-item">
-              <div class="contact-info-icon">${icon('phone')}</div>
-              <div class="contact-info-text">
-                <h4>Téléphone</h4>
-                <a href="tel:${site.phone}">${site.phoneDisplay}</a>
+            <section class="contact-channel-group" aria-labelledby="customer-service-heading">
+              <div class="contact-channel-heading">
+                <div class="contact-info-icon">${icon('phone')}</div>
+                <div>
+                  <p class="contact-channel-kicker">Contact principal</p>
+                  <h3 id="customer-service-heading">Service client / Réservations</h3>
+                </div>
               </div>
-            </div>
+              <div class="contact-channel-lines">
+                <p><span>Fixe</span><a href="${telephoneLink(landline)}">${landline.display}</a></p>
+                <p><span>Mobile</span><a href="${telephoneLink(mobile)}">${mobile.display}</a></p>
+              </div>
+              <div class="contact-channel-actions">
+                <a href="${whatsappLink(mobile)}" class="btn btn-primary" rel="noopener noreferrer">WhatsApp</a>
+                <a href="${smsLink(mobile)}" class="btn btn-outline">SMS</a>
+              </div>
+            </section>
+            <section class="contact-channel-group contact-channel-group-admin" aria-labelledby="administration-heading">
+              <div class="contact-channel-heading">
+                <div class="contact-info-icon">${icon('briefcase')}</div>
+                <div>
+                  <p class="contact-channel-kicker">Administration</p>
+                  <h3 id="administration-heading">Administration / Gérant</h3>
+                </div>
+              </div>
+              <div class="contact-channel-lines">
+                <p><span>${administration.name} — ${administration.role}</span><a href="${telephoneLink(administration)}">${administration.display}</a></p>
+              </div>
+            </section>
             <div class="contact-info-item">
               <div class="contact-info-icon">${icon('mail')}</div>
               <div class="contact-info-text">
@@ -1365,6 +1454,8 @@ function renderServicesPage() {
 }
 
 function renderServiceDetailPage(service) {
+  const primaryPhone = site.contactPhones.customerService.landline;
+
   return renderLayout({
     pageKey: service.key,
     title: service.metaTitle,
@@ -1413,7 +1504,7 @@ function renderServiceDetailPage(service) {
           </div>
           <aside class="page-cta-box" data-animate="scale">
             <h3>${service.ctaTitle}</h3>
-            <a class="page-cta-phone" href="tel:${site.phone}">${icon('phone')} ${site.phoneDisplay}</a>
+            <a class="page-cta-phone" href="${telephoneLink(primaryPhone)}">${icon('phone')} ${primaryPhone.display}</a>
             <p>${service.ctaText}</p>
             <a href="#booking" class="btn btn-primary">Réserver ce service</a>
             <a href="contact.html" class="btn btn-outline">Poser une question</a>
@@ -1505,6 +1596,9 @@ function renderContactPage() {
 
 function renderLegalPage() {
   const meta = staticPages.legal;
+  const primaryPhone = site.contactPhones.customerService.landline;
+  const administration = site.contactPhones.administration;
+
   return renderLayout({
     pageKey: meta.navKey,
     title: meta.title,
@@ -1538,9 +1632,9 @@ function renderLegalPage() {
           </article>
           <article class="legal-card" data-animate="scale">
             <div class="legal-card-icon">${icon('phone')}</div>
-            <p class="legal-card-label">Contact</p>
-            <h2>Coordonnées utiles</h2>
-            <p><a href="tel:+32486067927">+32 486 06 79 27</a></p>
+            <p class="legal-card-label">Administration</p>
+            <h2>${administration.name} — ${administration.role}</h2>
+            <p><a href="${telephoneLink(administration)}">${administration.display}</a></p>
             <p><a href="mailto:info@taxis-services.be">info@taxis-services.be</a></p>
           </article>
           <article class="legal-card" data-animate="right">
@@ -1574,8 +1668,8 @@ function renderLegalPage() {
                   <p>Rue du Pasteur Noir 30<br>6180 Courcelles<br>Belgique</p>
                 </div>
                 <div class="legal-detail-block">
-                  <h3>Contact</h3>
-                  <p>Téléphone : <a href="tel:+32486067927">+32 486 06 79 27</a><br>Email : <a href="mailto:info@taxis-services.be">info@taxis-services.be</a></p>
+                  <h3>Contact administratif</h3>
+                  <p>${administration.name} — ${administration.role}<br>Téléphone : <a href="${telephoneLink(administration)}">${administration.display}</a><br>Email : <a href="mailto:info@taxis-services.be">info@taxis-services.be</a></p>
                 </div>
                 <div class="legal-detail-block">
                   <h3>Responsable de la publication</h3>
@@ -1666,7 +1760,7 @@ function renderLegalPage() {
               <div class="legal-content-block">
                 <h3>Contact accessibilité</h3>
                 <p>Si vous rencontrez une difficulté d'accès ou souhaitez une alternative, vous pouvez nous contacter :</p>
-                <p>Téléphone : <a href="tel:+32486067927">+32 486 06 79 27</a><br>Email : <a href="mailto:info@taxis-services.be">info@taxis-services.be</a></p>
+                <p>Service client : <a href="${telephoneLink(primaryPhone)}">${primaryPhone.display}</a><br>Email : <a href="mailto:info@taxis-services.be">info@taxis-services.be</a></p>
                 <p>Nous nous engageons à vous répondre dans les meilleurs délais.</p>
               </div>
             </article>
@@ -1714,7 +1808,7 @@ function renderLegalPage() {
             <div class="legal-sidebar-card legal-sidebar-contact">
               <h3>Besoin d'une alternative ?</h3>
               <p>Si vous avez besoin d'une aide pour consulter ces informations ou préférez un autre format, contactez directement Taxis Services.</p>
-              <a href="tel:+32486067927" class="btn btn-primary btn-lg">${icon('phone')} +32 486 06 79 27</a>
+              <a href="${telephoneLink(primaryPhone)}" class="btn btn-primary btn-lg">${icon('phone')} ${primaryPhone.display}</a>
               <a href="mailto:info@taxis-services.be" class="btn btn-outline btn-lg">info@taxis-services.be</a>
             </div>
           </aside>

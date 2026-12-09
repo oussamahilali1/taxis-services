@@ -1234,6 +1234,85 @@ h1, h2, h3, h4, h5, h6 {
   margin-bottom: 32px;
 }
 
+.contact-channel-group {
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+}
+
+.contact-channel-group-admin {
+  border-color: var(--gold-border);
+  background: var(--gold-dim);
+}
+
+.contact-channel-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.contact-channel-heading > div:last-child,
+.contact-info-text {
+  min-width: 0;
+}
+
+.contact-channel-kicker {
+  margin-bottom: 3px;
+  color: var(--gold);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.contact-channel-heading h3 {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.contact-channel-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.contact-channel-lines p {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.contact-channel-lines span {
+  font-weight: 600;
+}
+
+.contact-channel-lines a {
+  color: var(--text);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.contact-channel-lines a:hover {
+  color: var(--gold);
+}
+
+.contact-channel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.contact-channel-actions .btn {
+  min-height: 44px;
+}
+
 .contact-info-item {
   display: flex;
   align-items: flex-start;
@@ -1269,6 +1348,7 @@ h1, h2, h3, h4, h5, h6 {
   font-size: 0.88rem;
   color: var(--text-muted);
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .contact-info-text a:hover { color: var(--gold); }
@@ -1495,6 +1575,10 @@ h1, h2, h3, h4, h5, h6 {
   color: rgba(255,255,255,0.45);
 }
 
+.footer-contact-item span {
+  min-width: 0;
+}
+
 .footer-contact-item svg {
   width: 16px;
   height: 16px;
@@ -1504,6 +1588,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .footer-contact-item a {
   color: rgba(255,255,255,0.45);
+  overflow-wrap: anywhere;
 }
 
 .footer-contact-item a:hover { color: var(--gold); }
@@ -1787,6 +1872,19 @@ h1, h2, h3, h4, h5, h6 {
 
 @media (max-width: 480px) {
   .container { padding: 0 16px; }
+
+  .contact-channel-group {
+    padding: 18px 16px;
+  }
+
+  .contact-channel-lines p {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .contact-channel-actions .btn {
+    flex: 1 1 100%;
+  }
 
   .hero-title { font-size: 1.9rem; }
 
